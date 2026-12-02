@@ -1,0 +1,33 @@
+{
+  "model": "Bakery_v29_ONE_MODEL.alp",
+  "alps": 1,
+  "png": 26,
+  "sha256": "56fb3173a7687b302af694e0a09da8ff3721b3f6732fa544ad4b2de8237be9d9",
+  "default": {
+    "OrderQuantity": "100",
+    "OrderIntervalMinutes": "6",
+    "OrderLimit": "5",
+    "Managers": "1",
+    "InitialGrainStock": "100",
+    "InitialFlourStock": "50",
+    "InitialProductStock": "20",
+    "WarehouseWorkers": "1",
+    "GrainWorkers": "1",
+    "GrainTime": "0.15",
+    "ExtraGrain": "20",
+    "Millers": "3",
+    "MillTime": "0.12",
+    "ExtraFlour": "10",
+    "Bakers": "2",
+    "BakeryTime": "0.60",
+    "ExtraProduct": "5",
+    "Packers": "1",
+    "Drivers": "4",
+    "PackagingTime": "4.0"
+  },
+  "scenarios": {
+    "normal": 2,
+    "bottleneck": 1,
+    "optimized": 3
+  }
+}
