@@ -2333,7 +2333,12 @@ v22OrderMail.setVisible(false); v22PlantMail.setVisible(false);
               </InitialValue>
             </Properties>
           </Variable>
-          <Variable Class="PlainVariable">
+          <Variable Class="PlainVariable"><Id>1793999900000</Id><Name>diagProcSum</Name><X>31200</X><Y>33300</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Properties SaveInSnapshot="true" Constant="false" AccessType="public" StaticVariable="false"><Type>double[]</Type><InitialValue Class="CodeValue"><Code>new double[18]</Code></InitialValue></Properties></Variable>
+<Variable Class="PlainVariable"><Id>1793999900001</Id><Name>diagProcCount</Name><X>31320</X><Y>33300</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Properties SaveInSnapshot="true" Constant="false" AccessType="public" StaticVariable="false"><Type>int[]</Type><InitialValue Class="CodeValue"><Code>new int[18]</Code></InitialValue></Properties></Variable>
+<Variable Class="PlainVariable"><Id>1793999900002</Id><Name>diagProcMax</Name><X>31440</X><Y>33300</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Properties SaveInSnapshot="true" Constant="false" AccessType="public" StaticVariable="false"><Type>double[]</Type><InitialValue Class="CodeValue"><Code>new double[18]</Code></InitialValue></Properties></Variable>
+<Variable Class="PlainVariable"><Id>1793999900003</Id><Name>diagBlockOpen</Name><X>31560</X><Y>33300</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Properties SaveInSnapshot="true" Constant="false" AccessType="public" StaticVariable="false"><Type>java.util.Map&lt;String,java.util.IdentityHashMap&lt;Object,Double&gt;&gt;</Type><InitialValue Class="CodeValue"><Code>new java.util.LinkedHashMap&lt;String,java.util.IdentityHashMap&lt;Object,Double&gt;&gt;()</Code></InitialValue></Properties></Variable>
+<Variable Class="PlainVariable"><Id>1793999900004</Id><Name>diagBlockStats</Name><X>31680</X><Y>33300</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Properties SaveInSnapshot="true" Constant="false" AccessType="public" StaticVariable="false"><Type>java.util.Map&lt;String,double[]&gt;</Type><InitialValue Class="CodeValue"><Code>new java.util.LinkedHashMap&lt;String,double[]&gt;()</Code></InitialValue></Properties></Variable>
+<Variable Class="PlainVariable">
             <Id>1793866743493</Id>
             <Name>scadaBusyAcc</Name>
             <X>31100</X>
@@ -8221,9 +8226,7 @@ if (arrival != null &amp;&amp; time() &gt;= arrival &amp;&amp; time() - arrival 
 }
 double actualP13Minutes = scadaBusyAcc[13] +
   (scadaActiveCount[13] &gt; 0 ? Math.max(0.0, time() - scadaBusySince[13]) : 0.0);
-v22BottleneckInfo.setText("P13 ВЫПЕЧКА | пекари " + bakers.busy() + "/" + bakers.size()
-  + " | занято P13 " + String.format(java.util.Locale.US,"%.1f",actualP13Minutes)
-  + " мин | доставлено " + orderCompletionLedger.size() + "/" + cfgOrderLimit);
+v22BottleneckInfo.setText(diagSummary());
 if (ordersReceived &gt;= cfgOrderLimit &amp;&amp; orderCompletionLedger.size() &gt;= cfgOrderLimit
     &amp;&amp; (activeProductionOrderId == null || activeProductionOrderId.isEmpty())) {
   if (v22DoneSince &lt; 0) v22DoneSince = time();
@@ -8232,6 +8235,7 @@ if (ordersReceived &gt;= cfgOrderLimit &amp;&amp; orderCompletionLedger.size() &
       &amp;&amp; flourExcessQueue.size() == 0 &amp;&amp; productExcessQueue.size() == 0
       &amp;&amp; drivers.busy() == 0 &amp;&amp; warehouseWorkers.busy() == 0) {
     // Export concise, real model results to the AnyLogic console before termination.
+diagReport();
 traceln("BAKERY_EXPERIMENT; bakers=" + bakers.size()
   + "; per_unit=" + bakeryTimePerProductUnit
   + "; finish_min=" + String.format(java.util.Locale.US,"%.2f",time())
@@ -8255,6 +8259,39 @@ for (java.util.Map.Entry&lt;String,double[]&gt; entry : orderCompletionLedger.en
 </Action>
 				</Event>
 			</Events><Functions>
+<Function AccessType="default" StaticFunction="false"><ReturnModificator>VOID</ReturnModificator><ReturnType>void</ReturnType><Id>1793999900005</Id><Name>diagEnter</Name><X>31800</X><Y>34000</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Parameter><Name>kind</Name><Type>String</Type></Parameter><Parameter><Name>agentKey</Name><Type>Object</Type></Parameter><Body>java.util.IdentityHashMap&lt;Object,Double&gt; open=diagBlockOpen.get(kind);
+if(open==null){open=new java.util.IdentityHashMap&lt;Object,Double&gt;();diagBlockOpen.put(kind,open);}
+open.put(agentKey,time());
+double[] a=diagBlockStats.get(kind);
+if(a==null){a=new double[5];diagBlockStats.put(kind,a);}
+a[3]=Math.max(a[3],open.size());</Body></Function>
+<Function AccessType="default" StaticFunction="false"><ReturnModificator>VOID</ReturnModificator><ReturnType>void</ReturnType><Id>1793999900006</Id><Name>diagLeave</Name><X>31800</X><Y>34060</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Parameter><Name>kind</Name><Type>String</Type></Parameter><Parameter><Name>agentKey</Name><Type>Object</Type></Parameter><Body>java.util.IdentityHashMap&lt;Object,Double&gt; open=diagBlockOpen.get(kind);
+Double start=open==null?null:open.remove(agentKey);
+if(start==null)return;
+double elapsed=Math.max(0,time()-start);
+double[] a=diagBlockStats.get(kind);
+a[0]+=elapsed;a[1]++;a[2]=Math.max(a[2],elapsed);
+traceln("DIAG_BLOCK; block="+kind+"; start_min="+start+"; end_min="+time()+"; duration_min="+elapsed);</Body></Function>
+<Function AccessType="default" StaticFunction="false"><ReturnModificator>RETURNS_VALUE</ReturnModificator><ReturnType>double</ReturnType><Id>1793999900007</Id><Name>diagMean</Name><X>31800</X><Y>34120</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Parameter><Name>p</Name><Type>int</Type></Parameter><Body>return diagProcCount[p]==0?0.0:diagProcSum[p]/diagProcCount[p];</Body></Function>
+<Function AccessType="default" StaticFunction="false"><ReturnModificator>RETURNS_VALUE</ReturnModificator><ReturnType>String</ReturnType><Id>1793999900008</Id><Name>diagSummary</Name><X>31800</X><Y>34180</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Body>double qty=0,cycle=0,last=0;int n=0;
+for(java.util.Map.Entry&lt;String,double[]&gt; e:orderCompletionLedger.entrySet()){
+double[] v=e.getValue();qty+=v[0];last=Math.max(last,v[3]);
+Double start=scadaOrderArrivals.get(e.getKey());
+if(start!=null){cycle+=v[3]-start;n++;}
+}
+return String.format(java.util.Locale.US,"Доставлено %d/%d | %.0f изд. | %.1f изд./ч | средний заказ %.1f мин | t последней доставки %.1f мин",orderCompletionLedger.size(),ordersReceived,qty,time()&gt;0?60*qty/time():0,n&gt;0?cycle/n:0,last);</Body></Function>
+<Function AccessType="default" StaticFunction="false"><ReturnModificator>VOID</ReturnModificator><ReturnType>void</ReturnType><Id>1793999900009</Id><Name>diagReport</Name><X>31800</X><Y>34240</Y><Label><X>10</X><Y>0</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>false</PresentationFlag><ShowLabel>false</ShowLabel><Body>traceln("DIAG_SUMMARY; "+diagSummary());
+double qty=0,last=0,cycle=0,maxCycle=0;int n=0;
+for(java.util.Map.Entry&lt;String,double[]&gt; e:orderCompletionLedger.entrySet()){
+double[] v=e.getValue();qty+=v[0];last=Math.max(last,v[3]);Double a=scadaOrderArrivals.get(e.getKey());if(a!=null){double d=v[3]-a;cycle+=d;maxCycle=Math.max(maxCycle,d);n++;}
+}
+traceln("DIAG_KPI; received="+ordersReceived+"; delivered="+orderCompletionLedger.size()+"; units="+qty+"; last_delivery_min="+last+"; throughput_to_last_units_h="+(last&gt;0?60*qty/last:0)+"; mean_cycle_min="+(n&gt;0?cycle/n:0)+"; max_cycle_min="+maxCycle+"; observation_min="+time());
+traceln("DIAG_LABOR; managers_person_min="+managers.utilization()*managers.size()*time()+"; warehouse_person_min="+warehouseWorkers.utilization()*warehouseWorkers.size()*time()+"; grain_person_min="+grainProductionWorkers.utilization()*grainProductionWorkers.size()*time()+"; millers_person_min="+millers.utilization()*millers.size()*time()+"; bakers_person_min="+bakers.utilization()*bakers.size()*time()+"; packers_person_min="+packers.utilization()*packers.size()*time()+"; drivers_person_min="+drivers.utilization()*drivers.size()*time());
+for(int p=1;p&lt;=17;p++)traceln("DIAG_PROCESS; p="+p+"; timed_count="+diagProcCount[p]+"; completed_or_marked="+scadaFinished[p]+"; sum_min="+diagProcSum[p]+"; mean_min="+diagMean(p)+"; max_min="+diagProcMax[p]+"; active="+scadaActiveCount[p]);
+for(java.util.Map.Entry&lt;String,double[]&gt; e:diagBlockStats.entrySet()){
+double[] a=e.getValue();int pending=diagBlockOpen.get(e.getKey()).size();
+traceln("DIAG_BLOCK_SUMMARY; block="+e.getKey()+"; count="+(int)a[1]+"; sum_min="+a[0]+"; mean_min="+(a[1]&gt;0?a[0]/a[1]:0)+"; max_min="+a[2]+"; peak_in_block="+(int)a[3]+"; pending="+pending);
+}</Body></Function>
           <Function AccessType="default" StaticFunction="false">
             <ReturnModificator>VOID</ReturnModificator>
             <ReturnType>double</ReturnType>
@@ -8438,6 +8475,11 @@ scadaFinished[p]++;
 scadaLastOrder[p]=id;
 scadaLastDone[p]=Math.max(0.0,done);
 if(entry != null) scadaLastTarget[p]=entry[2];
+if(entry != null){
+ double elapsed=Math.max(0,time()-entry[0]);
+ diagProcSum[p]+=elapsed;diagProcCount[p]++;diagProcMax[p]=Math.max(diagProcMax[p],elapsed);
+ traceln("DIAG_OP; p="+p+"; id="+id+"; start_min="+entry[0]+"; end_min="+time()+"; duration_min="+elapsed+"; qty="+done);
+}else traceln("DIAG_OP_UNMATCHED; p="+p+"; id="+id);
 
 // Visualization-only cumulative volumes of actual completed production operations.
 if (entry != null) {
@@ -10200,14 +10242,12 @@ if (v22FirstArrival &lt; 0.0) v22FirstArrival = time();
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.grainPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.grainPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -10321,14 +10361,12 @@ if (v22FirstArrival &lt; 0.0) v22FirstArrival = time();
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.flourPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.flourPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -10442,14 +10480,12 @@ if (v22FirstArrival &lt; 0.0) v22FirstArrival = time();
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.bakeryPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.bakeryPlanQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -12112,14 +12148,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.warehouseGrainQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.warehouseGrainQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -12233,14 +12267,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.warehouseFlourQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.warehouseFlourQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -12354,14 +12386,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.warehouseFinishedQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.warehouseFinishedQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -13213,14 +13243,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.producedGrainQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.producedGrainQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -13334,14 +13362,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.grainForMillQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.grainForMillQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -13455,14 +13481,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.grainExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.grainExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -14233,14 +14257,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.grainAtMillQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.grainAtMillQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -15091,14 +15113,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.producedFlourQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.producedFlourQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -15212,14 +15232,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.flourForBakeryQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.flourForBakeryQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -15333,14 +15351,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.flourExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.flourExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -15454,14 +15470,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.bakeryKitReadyQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.bakeryKitReadyQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -15575,14 +15589,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.kitAtBakeryQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.kitAtBakeryQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -16432,14 +16444,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.producedProductQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.producedProductQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -16553,14 +16563,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.productForOrderQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.productForOrderQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -16674,14 +16682,12 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.productExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.productExcessQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -17446,15 +17452,15 @@ batch.createdAt = time();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.packedOrdersQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(packaging2D);</Code>
+                  <Code>diagLeave("Queue.packedOrdersQueue",agent);
+agent.jumpTo(packaging2D);</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -19017,14 +19023,16 @@ refreshDispatcher();
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(grainProduction2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.producedGrainMoveToMill",agent);
+agent.jumpTo(grainProduction2D); agent.setSpeed(0.4);
 processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + " | DEPART | GrainBatch | grainProduction2D -&gt; mill2D");</Code>
                 </Value>
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.producedGrainMoveToMill",agent);
+
 processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + " | ARRIVE | GrainBatch | grainProduction2D -&gt; mill2D");</Code>
                 </Value>
               </Parameter>
@@ -19185,14 +19193,16 @@ processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + 
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.warehouseGrainMoveToMill",agent);
+agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
 processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + " | DEPART | GrainBatch | warehouse2D -&gt; mill2D");</Code>
                 </Value>
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.warehouseGrainMoveToMill",agent);
+
 processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + " | ARRIVE | GrainBatch | warehouse2D -&gt; mill2D");</Code>
                 </Value>
               </Parameter>
@@ -19353,7 +19363,8 @@ processTimeline.add(time() + " | MOVE | " + ((GrainBatch)agent).sourceOrderId + 
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(mill2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.producedFlourMoveToBakery",agent);
+agent.jumpTo(mill2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=mill-flour, pickup=mill2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -19361,7 +19372,8 @@ traceln("LOGISTICS cargo-depart route=mill-flour, pickup=mill2D, batchId=" + log
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.producedFlourMoveToBakery",agent);
+
 traceln("LOGISTICS cargo-arrived route=mill-flour, destination=kitAssembly2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -19522,7 +19534,8 @@ traceln("LOGISTICS cargo-arrived route=mill-flour, destination=kitAssembly2D, ti
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.warehouseFlourMoveToBakery",agent);
+agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=warehouse-flour, pickup=warehouse2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -19530,7 +19543,8 @@ traceln("LOGISTICS cargo-depart route=warehouse-flour, pickup=warehouse2D, batch
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.warehouseFlourMoveToBakery",agent);
+
 traceln("LOGISTICS cargo-arrived route=warehouse-flour, destination=kitAssembly2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -19691,7 +19705,8 @@ traceln("LOGISTICS cargo-arrived route=warehouse-flour, destination=kitAssembly2
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(bakery2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.producedProductMoveToPackaging",agent);
+agent.jumpTo(bakery2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=bakery-product, pickup=bakery2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -19699,7 +19714,8 @@ traceln("LOGISTICS cargo-depart route=bakery-product, pickup=bakery2D, batchId="
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.producedProductMoveToPackaging",agent);
+
 traceln("LOGISTICS cargo-arrived route=bakery-product, destination=packaging2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -19860,7 +19876,8 @@ traceln("LOGISTICS cargo-arrived route=bakery-product, destination=packaging2D, 
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.warehouseProductMoveToPackaging",agent);
+agent.jumpTo(warehouse2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=warehouse-product, pickup=warehouse2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -19868,7 +19885,8 @@ traceln("LOGISTICS cargo-depart route=warehouse-product, pickup=warehouse2D, bat
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.warehouseProductMoveToPackaging",agent);
+
 traceln("LOGISTICS cargo-arrived route=warehouse-product, destination=packaging2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -20029,14 +20047,16 @@ traceln("LOGISTICS cargo-arrived route=warehouse-product, destination=packaging2
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(packaging2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.packedOrderMoveToShipping",agent);
+agent.jumpTo(packaging2D); agent.setSpeed(0.4);
 processTimeline.add(time() + " | MOVE | " + ((PackedOrder)agent).orderId + " | DEPART | PackedOrder | packaging2D -&gt; shipping2D");</Code>
                 </Value>
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.packedOrderMoveToShipping",agent);
+
 processTimeline.add(time() + " | MOVE | " + ((PackedOrder)agent).orderId + " | ARRIVE | PackedOrder | packaging2D -&gt; shipping2D");</Code>
                 </Value>
               </Parameter>
@@ -20197,7 +20217,8 @@ processTimeline.add(time() + " | MOVE | " + ((PackedOrder)agent).orderId + " | A
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(grainProduction2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.grainExcessMoveToWarehouse",agent);
+agent.jumpTo(grainProduction2D); agent.setSpeed(0.4);
 MaterialBatchBase excess = (MaterialBatchBase) agent;
 traceln("Bakery excess dispatched: type=grain, batchId=" + excess.batchId + ", orderId=" + excess.sourceOrderId + ", quantity=" + excess.remainingQuantity + ", time=" + time());
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
@@ -20207,7 +20228,8 @@ traceln("LOGISTICS cargo-depart route=grain-excess, pickup=grainProduction2D, ba
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.grainExcessMoveToWarehouse",agent);
+
 traceln("LOGISTICS cargo-arrived route=grain-excess, destination=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -20368,7 +20390,8 @@ traceln("LOGISTICS cargo-arrived route=grain-excess, destination=warehouse2D, ti
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(mill2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.flourExcessMoveToWarehouse",agent);
+agent.jumpTo(mill2D); agent.setSpeed(0.4);
 MaterialBatchBase excess = (MaterialBatchBase) agent;
 traceln("Bakery excess dispatched: type=flour, batchId=" + excess.batchId + ", orderId=" + excess.sourceOrderId + ", quantity=" + excess.remainingQuantity + ", time=" + time());
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
@@ -20378,7 +20401,8 @@ traceln("LOGISTICS cargo-depart route=flour-excess, pickup=mill2D, batchId=" + l
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.flourExcessMoveToWarehouse",agent);
+
 traceln("LOGISTICS cargo-arrived route=flour-excess, destination=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -20539,7 +20563,8 @@ traceln("LOGISTICS cargo-arrived route=flour-excess, destination=warehouse2D, ti
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(bakery2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.productExcessMoveToWarehouse",agent);
+agent.jumpTo(bakery2D); agent.setSpeed(0.4);
 MaterialBatchBase excess = (MaterialBatchBase) agent;
 traceln("Bakery excess dispatched: type=product, batchId=" + excess.batchId + ", orderId=" + excess.sourceOrderId + ", quantity=" + excess.remainingQuantity + ", time=" + time());
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
@@ -20549,7 +20574,8 @@ traceln("LOGISTICS cargo-depart route=product-excess, pickup=bakery2D, batchId="
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.productExcessMoveToWarehouse",agent);
+
 traceln("LOGISTICS cargo-arrived route=product-excess, destination=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -20710,7 +20736,8 @@ traceln("LOGISTICS cargo-arrived route=product-excess, destination=warehouse2D, 
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.seedMoveToWarehouse",agent);
+agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=supplier-seed, pickup=supplierGate2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -20718,7 +20745,8 @@ traceln("LOGISTICS cargo-depart route=supplier-seed, pickup=supplierGate2D, batc
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.seedMoveToWarehouse",agent);
+
 traceln("LOGISTICS cargo-arrived route=supplier-seed, destination=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -20879,7 +20907,8 @@ traceln("LOGISTICS cargo-arrived route=supplier-seed, destination=warehouse2D, t
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.additionalRawMoveToBakery",agent);
+agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=supplier-additional, pickup=supplierGate2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -20887,7 +20916,8 @@ traceln("LOGISTICS cargo-depart route=supplier-additional, pickup=supplierGate2D
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.additionalRawMoveToBakery",agent);
+
 traceln("LOGISTICS cargo-arrived route=supplier-additional, destination=kitAssembly2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -21048,7 +21078,8 @@ traceln("LOGISTICS cargo-arrived route=supplier-additional, destination=kitAssem
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.packagingMoveToPacking",agent);
+agent.jumpTo(supplierGate2D); agent.setSpeed(0.4);
 MaterialBatchBase logisticsBatch = (MaterialBatchBase) agent;
 traceln("LOGISTICS cargo-depart route=supplier-packaging, pickup=supplierGate2D, batchId=" + logisticsBatch.batchId + ", orderId=" + logisticsBatch.sourceOrderId + ", quantity=" + logisticsBatch.remainingQuantity + ", time=" + time());</Code>
                 </Value>
@@ -21056,7 +21087,8 @@ traceln("LOGISTICS cargo-depart route=supplier-packaging, pickup=supplierGate2D,
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.packagingMoveToPacking",agent);
+
 traceln("LOGISTICS cargo-arrived route=supplier-packaging, destination=packaging2D, time=" + time());</Code>
                 </Value>
               </Parameter>
@@ -21217,14 +21249,16 @@ traceln("LOGISTICS cargo-arrived route=supplier-packaging, destination=packaging
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>agent.jumpTo(kitAssembly2D); agent.setSpeed(0.4);
+                  <Code>diagEnter("MoveTo.bakeryKitMoveToBakery",agent);
+agent.jumpTo(kitAssembly2D); agent.setSpeed(0.4);
 processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId + " | DEPART | BakeryMaterialKit | kitAssembly2D -&gt; bakery2D");</Code>
                 </Value>
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>
+                  <Code>diagLeave("MoveTo.bakeryKitMoveToBakery",agent);
+
 processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId + " | ARRIVE | BakeryMaterialKit | kitAssembly2D -&gt; bakery2D");</Code>
                 </Value>
               </Parameter>
@@ -21436,7 +21470,8 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=packed-order, time=" + time());</Code>
+                  <Code>diagEnter("Seize.packedOrderSeizeVehicle",agent);
+traceln("LOGISTICS assign route=packed-order, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -21454,7 +21489,8 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=packed-order, time=" + time());</Code>
+                  <Code>diagLeave("Seize.packedOrderSeizeVehicle",agent);
+traceln("LOGISTICS resources-seized route=packed-order, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -21966,8 +22002,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeMillerForProcess09",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -21981,8 +22016,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeMillerForProcess09",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -22292,8 +22326,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeMillForProcess09",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -22308,7 +22341,8 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
               </Parameter>
               <Parameter>
                 <Name>onExit</Name>
-              <Value Class="CodeValue"><Code>
+              <Value Class="CodeValue"><Code>diagLeave("Seize.seizeMillForProcess09",agent);
+
 ((FlourProductionPlan)agent).assignedMillers = Math.max(1, millers.size());</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
@@ -22525,8 +22559,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeWarehouseWorkerForIssue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -22540,8 +22573,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeWarehouseWorkerForIssue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -22851,8 +22883,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeWorkerForGrainExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -22866,8 +22897,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeWorkerForGrainExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -23177,8 +23207,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeWorkerForFlourExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -23192,8 +23221,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeWorkerForFlourExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -23503,8 +23531,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeWorkerForProductExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -23518,8 +23545,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeWorkerForProductExcess",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -23829,8 +23855,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeGrainWorkerToField",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -23844,8 +23869,7 @@ processTimeline.add(time() + " | MOVE | " + ((BakeryMaterialKit)agent).orderId +
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeGrainWorkerToField",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -24284,8 +24308,7 @@ processTimeline.add(time() + " | STAFF | GrainProductionWorker | ARRIVE | grainP
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeBakerToAssembly",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -24299,8 +24322,7 @@ processTimeline.add(time() + " | STAFF | GrainProductionWorker | ARRIVE | grainP
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeBakerToAssembly",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -24739,8 +24761,7 @@ processTimeline.add(time() + " | STAFF | Baker | ARRIVE | kitAssembly2D");</Code
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizeBakerToBakery",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -24754,8 +24775,7 @@ processTimeline.add(time() + " | STAFF | Baker | ARRIVE | kitAssembly2D");</Code
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizeBakerToBakery",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -25194,8 +25214,7 @@ processTimeline.add(time() + " | STAFF | Baker | ARRIVE | bakery2D");</Code>
                 <Name>forceStatisticsCollection</Name>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Seize.seizePackerToPackaging",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -25209,8 +25228,7 @@ processTimeline.add(time() + " | STAFF | Baker | ARRIVE | bakery2D");</Code>
                 <Name>onPrepareUnit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Seize.seizePackerToPackaging",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onRemove</Name>
               </Parameter>
@@ -25755,7 +25773,8 @@ traceln("LOGISTICS crew-depart route=packed-order, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=grain-current, time=" + time());</Code>
+                  <Code>diagEnter("Seize.grainCurrentSeize",agent);
+traceln("LOGISTICS assign route=grain-current, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -25773,7 +25792,8 @@ traceln("LOGISTICS crew-depart route=packed-order, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=grain-current, time=" + time());</Code>
+                  <Code>diagLeave("Seize.grainCurrentSeize",agent);
+traceln("LOGISTICS resources-seized route=grain-current, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -26391,7 +26411,8 @@ traceln("LOGISTICS crew-depart route=grain-current, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=grain-stock, time=" + time());</Code>
+                  <Code>diagEnter("Seize.grainStockSeize",agent);
+traceln("LOGISTICS assign route=grain-stock, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -26409,7 +26430,8 @@ traceln("LOGISTICS crew-depart route=grain-current, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=grain-stock, time=" + time());</Code>
+                  <Code>diagLeave("Seize.grainStockSeize",agent);
+traceln("LOGISTICS resources-seized route=grain-stock, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -27027,7 +27049,8 @@ traceln("LOGISTICS crew-depart route=grain-stock, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=bakery-kit, time=" + time());</Code>
+                  <Code>diagEnter("Seize.kitDeliverySeize",agent);
+traceln("LOGISTICS assign route=bakery-kit, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -27045,7 +27068,8 @@ traceln("LOGISTICS crew-depart route=grain-stock, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=bakery-kit, time=" + time());</Code>
+                  <Code>diagLeave("Seize.kitDeliverySeize",agent);
+traceln("LOGISTICS resources-seized route=bakery-kit, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -27663,7 +27687,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=mill-flour, pickup=mill2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics00Seize",agent);
+traceln("LOGISTICS assign route=mill-flour, pickup=mill2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -27681,7 +27706,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=mill-flour, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics00Seize",agent);
+traceln("LOGISTICS resources-seized route=mill-flour, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -28301,7 +28327,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=warehouse-flour, pickup=warehouse2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics01Seize",agent);
+traceln("LOGISTICS assign route=warehouse-flour, pickup=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -28319,7 +28346,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=warehouse-flour, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics01Seize",agent);
+traceln("LOGISTICS resources-seized route=warehouse-flour, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -28939,7 +28967,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=bakery-product, pickup=bakery2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics02Seize",agent);
+traceln("LOGISTICS assign route=bakery-product, pickup=bakery2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -28957,7 +28986,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=bakery-product, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics02Seize",agent);
+traceln("LOGISTICS resources-seized route=bakery-product, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -29577,7 +29607,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=warehouse-product, pickup=warehouse2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics03Seize",agent);
+traceln("LOGISTICS assign route=warehouse-product, pickup=warehouse2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -29595,7 +29626,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=warehouse-product, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics03Seize",agent);
+traceln("LOGISTICS resources-seized route=warehouse-product, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -30215,7 +30247,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=grain-excess, pickup=grainProduction2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics04Seize",agent);
+traceln("LOGISTICS assign route=grain-excess, pickup=grainProduction2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -30233,7 +30266,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=grain-excess, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics04Seize",agent);
+traceln("LOGISTICS resources-seized route=grain-excess, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -30853,7 +30887,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=flour-excess, pickup=mill2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics05Seize",agent);
+traceln("LOGISTICS assign route=flour-excess, pickup=mill2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -30871,7 +30906,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=flour-excess, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics05Seize",agent);
+traceln("LOGISTICS resources-seized route=flour-excess, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -31491,7 +31527,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=product-excess, pickup=bakery2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics06Seize",agent);
+traceln("LOGISTICS assign route=product-excess, pickup=bakery2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -31509,7 +31546,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=product-excess, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics06Seize",agent);
+traceln("LOGISTICS resources-seized route=product-excess, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -32129,7 +32167,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onEnter</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS assign route=supplier-seed, pickup=supplierGate2D, time=" + time());</Code>
+                  <Code>diagEnter("Seize.logistics07Seize",agent);
+traceln("LOGISTICS assign route=supplier-seed, pickup=supplierGate2D, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -32147,7 +32186,8 @@ traceln("LOGISTICS crew-depart route=bakery-kit, time=" + time());</Code>
               <Parameter>
                 <Name>onExit</Name>
                 <Value Class="CodeValue">
-                  <Code>traceln("LOGISTICS resources-seized route=supplier-seed, time=" + time());</Code>
+                  <Code>diagLeave("Seize.logistics07Seize",agent);
+traceln("LOGISTICS resources-seized route=supplier-seed, time=" + time());</Code>
                 </Value>
               </Parameter>
               <Parameter>
@@ -33189,14 +33229,12 @@ flourGrainHold.recalculateConditions();</Code>
                 </Value>
               </Parameter>
               <Parameter>
-                <Name>onEnter</Name>
-              </Parameter>
+                <Name>onEnter</Name><Value Class="CodeValue"><Code>diagEnter("Queue.orderIntakeQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onAtExit</Name>
               </Parameter>
               <Parameter>
-                <Name>onExit</Name>
-              </Parameter>
+                <Name>onExit</Name><Value Class="CodeValue"><Code>diagLeave("Queue.orderIntakeQueue",agent);</Code></Value></Parameter>
               <Parameter>
                 <Name>onExitTimeout</Name>
               </Parameter>
@@ -50632,7 +50670,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-15394530</Color>
-                <Text>8 КЛЮЧЕВЫХ ОПЕРАЦИЙ</Text>
+                <Text>СРЕДНЯЯ ДЛИТЕЛЬНОСТЬ ОПЕРАЦИЙ, МИН</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>20</Size>
@@ -50657,7 +50695,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-9932422</Color>
-                <Text>Доля занятого ресурсо-времени, % от прошедшего прогона</Text>
+                <Text>Доля доступных человеко-минут, когда ресурс захвачен, с начала моделирования</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>14</Size>
@@ -50682,7 +50720,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-9932422</Color>
-                <Text>Доля времени выполнения операций, а не число заказов</Text>
+                <Text>От начала до конца зарегистрированной операции; 0 — нет измерений или нулевая длительность</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>14</Size>
@@ -50788,9 +50826,9 @@ refreshScada();</ActionCode>
 						<TextColor>-12566464</TextColor>
 					</Labels>
 					<ShowLegend>true</ShowLegend>
-					<DataItem><Id>1793866743917</Id><Expression>scadaLoad(1)</Expression><Color>-13724761</Color><Title>Заказы</Title></DataItem><DataItem><Id>1793866743918</Id><Expression>scadaLoad(3)</Expression><Color>-11176256</Color><Title>План</Title></DataItem><DataItem><Id>1793866743919</Id><Expression>scadaLoad(5)</Expression><Color>-6526029</Color><Title>Склад</Title></DataItem><DataItem><Id>1793866743920</Id><Expression>scadaLoad(6)</Expression><Color>-15230600</Color><Title>Зерно</Title></DataItem><DataItem><Id>1793866743921</Id><Expression>scadaLoad(9)</Expression><Color>-2975164</Color><Title>Мука</Title></DataItem><DataItem><Id>1793866743922</Id><Expression>scadaLoad(11)</Expression><Color>-10653306</Color><Title>Комплект</Title></DataItem><DataItem><Id>1793866743923</Id><Expression>scadaLoad(13)</Expression><Color>-2531497</Color><Title>Выпечка</Title></DataItem><DataItem><Id>1793866743924</Id><Expression>scadaLoad(16)</Expression><Color>-2055617</Color><Title>Упаковка</Title></DataItem><ScaleFromExpression>0</ScaleFromExpression>
+					<DataItem><Id>1793866743917</Id><Expression>diagMean(1)</Expression><Color>-13724761</Color><Title>Заказы</Title></DataItem><DataItem><Id>1793866743918</Id><Expression>diagMean(3)</Expression><Color>-11176256</Color><Title>План</Title></DataItem><DataItem><Id>1793866743919</Id><Expression>diagMean(5)</Expression><Color>-6526029</Color><Title>Склад</Title></DataItem><DataItem><Id>1793866743920</Id><Expression>diagMean(6)</Expression><Color>-15230600</Color><Title>Зерно</Title></DataItem><DataItem><Id>1793866743921</Id><Expression>diagMean(9)</Expression><Color>-2975164</Color><Title>Мука</Title></DataItem><DataItem><Id>1793866743922</Id><Expression>diagMean(11)</Expression><Color>-10653306</Color><Title>Комплект</Title></DataItem><DataItem><Id>1793866743923</Id><Expression>diagMean(13)</Expression><Color>-2531497</Color><Title>Выпечка</Title></DataItem><DataItem><Id>1793866743924</Id><Expression>diagMean(16)</Expression><Color>-2055617</Color><Title>Упаковка</Title></DataItem><ScaleFromExpression>0</ScaleFromExpression>
 					<ScaleToExpression>100</ScaleToExpression>
-					<ScaleType>FIXED</ScaleType>
+					<ScaleType>AUTO</ScaleType>
 					<Bars>
 						<Direction>UP</Direction>
 						<RelativeWidth>0.8</RelativeWidth>
@@ -55473,7 +55511,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-15300760</Color>
-                <Text>ЗАНЯТОСТЬ РАБОТНИКОВ</Text>
+                <Text>ОЧЕРЕДИ МАТЕРИАЛОВ / ПАРТИЙ</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>18</Size>
@@ -55498,7 +55536,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-10129028</Color>
-                <Text>Накопленное число доставленных заказов</Text>
+                <Text>Накопленное число поступивших и доставленных заказов</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>13</Size>
@@ -55523,7 +55561,7 @@ refreshScada();</ActionCode>
                 <Z>0</Z>
                 <Rotation>0.0</Rotation>
                 <Color>-10129028</Color>
-                <Text>Одновременно занятые работники по участкам</Text>
+                <Text>Число агентов в выбранных Queue, выборка каждую минуту</Text>
                 <Font>
                   <Name>SansSerif</Name>
                   <Size>13</Size>
@@ -55551,8 +55589,7 @@ refreshScada();</ActionCode>
                   <Code>0</Code>
                   <Unit Class="TimeUnits">SECOND</Unit>
                 </OccurrenceTime>
-                <RecurrenceCode Class="CodeUnitValue">
-                  <Code>5</Code>
+                <RecurrenceCode Class="CodeUnitValue"><Code>1</Code>
                   <Unit Class="TimeUnits">MINUTE</Unit>
                 </RecurrenceCode>
                 <EmbeddedIcon>false</EmbeddedIcon>
@@ -55590,15 +55627,15 @@ refreshScada();</ActionCode>
                 <DatasetExpression>
                   <Title>Доставлено</Title>
                   <Id>1793866742976</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
+                  <Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression>
                   <Color>-12548320</Color>
                   <Expression2>orderCompletionLedger.size()</Expression2>
                   <Expression2Flag>true</Expression2Flag>
                   <PointStyle>NONE</PointStyle>
                   <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <SamplesToKeep>900</SamplesToKeep>
-                <TimeWindowExpression>1440</TimeWindowExpression>
+                </DatasetExpression><DatasetExpression><Title>Поступило</Title><Id>1793999900010</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-11176256</Color><Expression2>ordersReceived</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+                <SamplesToKeep>10000</SamplesToKeep>
+                <TimeWindowExpression>10000</TimeWindowExpression>
                 <FillAreaUnderLine>false</FillAreaUnderLine>
                 <LabelFormat>MODEL_TIME_UNITS</LabelFormat>
               </TimePlot>
@@ -55622,8 +55659,7 @@ refreshScada();</ActionCode>
                   <Code>0</Code>
                   <Unit Class="TimeUnits">SECOND</Unit>
                 </OccurrenceTime>
-                <RecurrenceCode Class="CodeUnitValue">
-                  <Code>5</Code>
+                <RecurrenceCode Class="CodeUnitValue"><Code>1</Code>
                   <Unit Class="TimeUnits">MINUTE</Unit>
                 </RecurrenceCode>
                 <EmbeddedIcon>false</EmbeddedIcon>
@@ -55658,80 +55694,21 @@ refreshScada();</ActionCode>
                 <VerScaleType>AUTO</VerScaleType>
                 <DrawLine>true</DrawLine>
                 <Interpolation>LINEAR</Interpolation>
-                <DatasetExpression>
-                  <Title>Мельники</Title>
-                  <Id>1793866743080</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-12627531</Color>
-                  <Expression2>millers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <DatasetExpression>
-                  <Title>Кладовщики</Title>
-                  <Id>1793866743179</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-34120</Color>
-                  <Expression2>warehouseWorkers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <DatasetExpression>
-                  <Title>Водители</Title>
-                  <Id>1793866743180</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-12566464</Color>
-                  <Expression2>drivers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <SamplesToKeep>900</SamplesToKeep>
-                <TimeWindowExpression>1440</TimeWindowExpression>
+                <DatasetExpression><Title>Зерно у мельницы</Title><Id>1793999900011</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-12627531</Color><Expression2>grainAtMillQueue.size()</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+<DatasetExpression><Title>Планы выпечки</Title><Id>1793999900012</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-2531497</Color><Expression2>bakeryPlanQueue.size()</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+<DatasetExpression><Title>Комплекты у пекарни</Title><Id>1793999900013</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-34120</Color><Expression2>kitAtBakeryQueue.size()</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+<DatasetExpression><Title>Продукт на заказ</Title><Id>1793999900014</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-12566464</Color><Expression2>productForOrderQueue.size()</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+<DatasetExpression><Title>Упаковано</Title><Id>1793999900015</Id><Expression>new com.anylogic.engine.analysis.DataSet(10000)</Expression><Color>-13541938</Color><Expression2>packedOrdersQueue.size()</Expression2><Expression2Flag>true</Expression2Flag><PointStyle>NONE</PointStyle><LineWidth>2.2</LineWidth></DatasetExpression>
+                
+                
+                <SamplesToKeep>10000</SamplesToKeep>
+                <TimeWindowExpression>10000</TimeWindowExpression>
                 <FillAreaUnderLine>false</FillAreaUnderLine>
                 <LabelFormat>MODEL_TIME_UNITS</LabelFormat>
-              <DatasetExpression>
-                  <Title>Менеджеры</Title>
-                  <Id>1793866755428</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-13541938</Color>
-                  <Expression2>managers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <DatasetExpression>
-                  <Title>Зерновой участок</Title>
-                  <Id>1793866755429</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-3565774</Color>
-                  <Expression2>grainProductionWorkers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <DatasetExpression>
-                  <Title>Пекари</Title>
-                  <Id>1793866755430</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-2471871</Color>
-                  <Expression2>bakers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
-                <DatasetExpression>
-                  <Title>Упаковщики</Title>
-                  <Id>1793866755431</Id>
-                  <Expression>new com.anylogic.engine.analysis.DataSet(100)</Expression>
-                  <Color>-9266615</Color>
-                  <Expression2>packers.busy()</Expression2>
-                  <Expression2Flag>true</Expression2Flag>
-                  <PointStyle>NONE</PointStyle>
-                  <LineWidth>2.2</LineWidth>
-                </DatasetExpression>
+              
+                
+                
+                
                 </TimePlot>
               <Rectangle><Id>1793866755432</Id><Name>v12OverviewEventBorder</Name><X>295</X><Y>5170</Y><Label><X>10</X><Y>10</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>true</PresentationFlag><ShowLabel>false</ShowLabel><DrawMode>SHAPE_DRAW_2D</DrawMode><EmbeddedIcon>false</EmbeddedIcon><Z>0</Z><ZHeight>10</ZHeight><LineWidth>1</LineWidth><LineColor>-2762532</LineColor><LineMaterial>null</LineMaterial><LineStyle>SOLID</LineStyle><Width>1654</Width><Height>252</Height><Rotation>0.0</Rotation><FillColor>-1</FillColor><FillMaterial>null</FillMaterial></Rectangle><Rectangle><Id>1793866755433</Id><Name>v12OverviewEventRule</Name><X>295</X><Y>5170</Y><Label><X>10</X><Y>10</Y></Label><PublicFlag>false</PublicFlag><PresentationFlag>true</PresentationFlag><ShowLabel>false</ShowLabel><DrawMode>SHAPE_DRAW_2D</DrawMode><EmbeddedIcon>false</EmbeddedIcon><Z>0</Z><ZHeight>10</ZHeight><LineWidth>0</LineWidth><LineColor>-3565774</LineColor><LineMaterial>null</LineMaterial><LineStyle>SOLID</LineStyle><Width>1654</Width><Height>4</Height><Rotation>0.0</Rotation><FillColor>-3565774</FillColor><FillMaterial>null</FillMaterial></Rectangle><Text>
                 <Id>1793866755434</Id>
